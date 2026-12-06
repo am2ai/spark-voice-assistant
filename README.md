@@ -2,9 +2,19 @@
 
 A modular, speech-powered assistant built using GPT, ElevenLabs, and LangGraph. Designed for simplicity, clarity, and future expansion.
 
+## Try the offline demo
+
+From the cloned repository, run this command with Python 3.10 or later (tested with Python 3.13).
+
+```bash
+python src/main.py --demo
+```
+
+The demo prints a sample prompt and a predefined reply, then exits. It runs entirely offline using the Python standard library. You can skip package installation, API keys, and FFmpeg.
+
 ## S.P.A.R.K. — Speech-Powered Agent for Reasoning & Knowledge
 
-**S.P.A.R.K.** is a lightweight voice assistant prototype enabling natural conversation with AI through text and voice. It is structured for rapid interaction, modularity, and extensibility.
+**S.P.A.R.K.** is a lightweight terminal assistant. Type a message to get a text reply. Enable speech to hear the reply aloud.
 
 Built during the [Microsoft AI Agents Hackathon 2025](https://microsoft.github.io/AI_Agents_Hackathon/), the system demonstrates agentic flow control with:
 
@@ -12,15 +22,13 @@ Built during the [Microsoft AI Agents Hackathon 2025](https://microsoft.github.i
 - **ElevenLabs** — Expressive voice synthesis
 - **LangGraph** — Modular state graph for agent logic
 
-> ⚠️ This is a prototype built for experimentation and learning. It is not a production system and requires API keys, Python setup, and **FFmpeg** installed for audio playback. Technical setup knowledge is assumed.
-
 ---
 
 ## 🔧 Features
 
 - ✉️ Text-based AI assistant (powered by GPT-4o)
-- 🎧 Natural voice replies using ElevenLabs
-- 📂 Audio replies saved as `.wav` files in `voice_samples/`
+- 🎧 Optional spoken replies using ElevenLabs
+- 📂 Generated speech saved as `.wav` files in `assets/voice_samples/`
 - ⚖️ Modular agent logic via LangGraph
 - ❄️ Graceful fallback to text-only output
 
@@ -38,41 +46,33 @@ Built during the [Microsoft AI Agents Hackathon 2025](https://microsoft.github.i
 
 ---
 
-## 🚀 Quick Start
+## Live chat
 
-### 🔑 Requirements
-
-- Python 3.10+
-- `.env` file with your OpenAI and ElevenLabs API keys
-- **FFmpeg** must be installed and in your system PATH for audio playback to work:
-  - [Download FFmpeg](https://ffmpeg.org/download.html)
-  - Windows: extract ZIP → copy `bin/` folder path → add it to your system environment `PATH`
-  - Linux/macOS: install via package manager (e.g., `brew install ffmpeg`)
-
-### ⚒️ Setup
+In a Python virtual environment, install the live chat dependencies:
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-Create a `.env` file with:
-
-```env
-OPENAI_API_KEY=your_openai_key
-ELEVENLABS_API_KEY=your_elevenlabs_key
-```
-
-### ▶️ Run the Assistant
+Set your own `OPENAI_API_KEY` in the environment, or copy `env.example` to `.env` in the project root and set it there. Live prompts go to OpenAI and use your account's API credits.
 
 ```bash
 python src/main.py
 ```
 
-You'll be prompted to type a message to the assistant. It will respond using GPT-4o and play the response aloud (if FFmpeg is installed).
+Type a message to see the reply, or type `exit` to quit.
 
-All replies are also saved as `.wav` audio files in the `assets/voice_samples/` folder.
+### Optional speech
 
-Type `exit` to quit.
+To also hear each reply, set your own `ELEVENLABS_API_KEY` and install FFmpeg with `ffplay` on your `PATH`. [FFmpeg downloads](https://ffmpeg.org/download.html)
+
+```bash
+python src/main.py --speak
+```
+
+In this mode S.P.A.R.K. sends reply text to ElevenLabs, using your account's speech credits. It saves the resulting WAV to `assets/voice_samples/` before playback.
+
+S.P.A.R.K. sends a voice ID directly, so a restricted ElevenLabs key only needs **Text to Speech** access. The default is George (`JBFqnCBsd6RMkjVDRZzb`). ElevenLabs is retiring default voices on December 31, 2026. If George is unavailable on your account, set `ELEVENLABS_VOICE_ID` to an API-eligible voice from My Voices, such as your own saved Voice Design voice. [ElevenLabs default voice availability](https://elevenlabs.io/docs/help-center/product/voices/my-voices/how-do-i-access-eleven-labs-default-voices)
 
 ---
 
@@ -85,17 +85,23 @@ spark-voice-assistant/
 │   ├── graph.py            # LangGraph agent logic
 │   └── voice.py            # ElevenLabs interface
 ├── assets/
-│   └── voice_samples/      # Auto-saved audio outputs (recommended: add to .gitignore)
-├── .env.example            # API key template
+│   └── voice_samples/      # Created when saving spoken replies
+├── env.example             # Configuration template for live use
 ├── requirements.txt
 ├── README.md
 ```
 
 ---
 
-## 🎥 Demo Video
+## License
 
-Submitted privately via Microsoft AI Agents Hackathon platform.
+The [MIT license](LICENSE) covers the project’s source code. ElevenLabs’ terms apply to generated audio, including attribution and commercial use under the plan you used to generate it. See the [ElevenLabs publishing guidance](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform).
+
+---
+
+## 🎥 Original hackathon demo
+
+A video demonstration accompanied the April 2025 hackathon submission. The recording is now private. [Original Microsoft hackathon entry](https://github.com/microsoft/AI_Agents_Hackathon/issues/668)
 
 ---
 
@@ -118,11 +124,7 @@ Not part of current submission, but design allows for easy evolution.
 
 ### 🚀 Advanced Concept: Voice AI Bridge for VS Code
 
-For a comprehensive vision of integrating S.P.A.R.K. with VS Code as a seamless voice coding assistant, see:
-
-**[VOICE_AI_BRIDGE_CONCEPT.md](./VOICE_AI_BRIDGE_CONCEPT.md)**
-
-This document outlines a future extension that would create an uninterrupted voice conversation experience while coding, combining the power of S.P.A.R.K. with direct IDE integration.
+A proposed VS Code extension would let developers talk to S.P.A.R.K. while coding in the editor.
 
 ---
 
