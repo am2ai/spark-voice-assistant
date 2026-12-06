@@ -1,22 +1,33 @@
-from dotenv import load_dotenv
-load_dotenv()
-
-from elevenlabs.client import ElevenLabs
-from elevenlabs import play, VoiceSettings
 import os
+import sys
 import uuid
 from datetime import datetime
+from functools import cache
 
-client = ElevenLabs(
-    api_key=os.getenv("ELEVENLABS_API_KEY")
-)
+from dotenv import load_dotenv
+from elevenlabs import VoiceSettings
+from elevenlabs.client import ElevenLabs
+from elevenlabs.core import ApiError
+from elevenlabs.play import play
+
+
+DEFAULT_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb"  # George
+
+
+@cache
+def _get_speech_client() -> ElevenLabs:
+    load_dotenv()
+    return ElevenLabs(api_key=os.getenv("ELEVENLABS_API_KEY"))
+
 
 def speak(text: str):
     try:
-        audio_stream = client.generate(
+        client = _get_speech_client()
+        audio_stream = client.text_to_speech.convert(
             text=text,
-            voice="21m00Tcm4TlvDq8ikWAM", #Voice ID
-            model="eleven_multilingual_v2",
+            voice_id=os.getenv("ELEVENLABS_VOICE_ID", "").strip() or DEFAULT_VOICE_ID,
+            model_id="eleven_multilingual_v2",
+            output_format="wav_24000",
             voice_settings=VoiceSettings(
                 stability=0.5,
                 similarity_boost=0.5
@@ -34,7 +45,7 @@ def speak(text: str):
             f.write(audio)
 
         play(audio)
-
-    except Exception as e:
-        print(f"⚠️ Audio playback failed. Error: {e}")
-        print("🗨️ Fallback text response:\n", text)
+    except ApiError as error:
+        print(f"ElevenLabs request failed (HTTP {error.status_code}). Check the API key, voice ID, and available credits.", file=sys.stderr)
+    except Exception:
+        print("Could not generate, save, or play audio. Check your connection and FFmpeg installation.", file=sys.stderr)
