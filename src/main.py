@@ -27,17 +27,20 @@ def main():
     if not os.getenv("OPENAI_API_KEY"):
         parser.exit(1, "Set OPENAI_API_KEY for live chat, or run with --demo for the offline sample.\n")
 
-    speak_reply = None
+    speech = None
+    last_recording = None
     if args.speak:
         if os.getenv("ELEVENLABS_API_KEY"):
             try:
-                from voice import speak as speak_reply
+                import voice as speech
             except ModuleNotFoundError:
                 print("Speech dependencies are missing. Continuing with text replies.", file=sys.stderr)
         else:
             print("Set ELEVENLABS_API_KEY to enable speech. Continuing with text replies.", file=sys.stderr)
 
     print("\nWelcome to S.P.A.R.K. — Your Speech-Powered Agent for Reasoning & Knowledge")
+    if speech is not None:
+        print("Type '/replay' to hear the last saved reply.")
     print("Type 'exit' to quit.\n")
 
     graph = build_conversation_graph()
@@ -50,6 +53,12 @@ def main():
         user_input = html.escape(user_input.strip())
         if user_input.lower() in ["exit", "quit"]:
             break
+        if user_input.lower() == "/replay":
+            if last_recording is None:
+                print("No spoken reply has been saved in this session.")
+            else:
+                speech.replay(last_recording)
+            continue
 
         try:
             response = graph.invoke({"input": user_input})
@@ -57,8 +66,10 @@ def main():
             parser.exit(1, "OpenAI could not complete the request. Check your connection, API key, and model access.\n")
         output = response.get("output", "")
         print(f"S.P.A.R.K.: {output}", flush=True)
-        if speak_reply is not None:
-            speak_reply(output)
+        if speech is not None:
+            recording = speech.speak(output)
+            if recording is not None:
+                last_recording = recording
 
 
 if __name__ == "__main__":

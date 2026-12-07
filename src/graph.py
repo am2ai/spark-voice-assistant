@@ -13,7 +13,7 @@ class Agent:
 
     def run(self, prompt):
         response = self.client.chat.completions.create(
-            model="gpt-4o",
+            model=os.getenv("OPENAI_MODEL", "").strip() or "gpt-4o",
             messages=[
                 {
                     "role": "system",
