@@ -26,7 +26,7 @@ Built during the [Microsoft AI Agents Hackathon 2025](https://microsoft.github.i
 
 ## 🔧 Features
 
-- ✉️ Text-based AI assistant (powered by GPT-4o)
+- ✉️ Text-based AI assistant (GPT-4o by default)
 - 🎧 Optional spoken replies using ElevenLabs
 - 📂 Generated speech saved as `.wav` files in `assets/voice_samples/`
 - ⚖️ Modular agent logic via LangGraph
@@ -56,6 +56,8 @@ python -m pip install -r requirements.txt
 
 Set your own `OPENAI_API_KEY` in the environment, or copy `env.example` to `.env` in the project root and set it there. Live prompts go to OpenAI and use your account's API credits.
 
+Live chat defaults to `gpt-4o`. To use another model, set `OPENAI_MODEL` in the same environment or `.env` file to a Chat Completions model ID your account can access.
+
 ```bash
 python src/main.py
 ```
@@ -71,6 +73,8 @@ python src/main.py --speak
 ```
 
 In this mode S.P.A.R.K. sends reply text to ElevenLabs, using your account's speech credits. It saves the resulting WAV to `assets/voice_samples/` before playback.
+
+Type `/replay` to hear the last WAV saved in this chat session. Replay reads the file locally and uses no additional OpenAI or ElevenLabs credits.
 
 S.P.A.R.K. sends a voice ID directly, so a restricted ElevenLabs key only needs **Text to Speech** access. The default is George (`JBFqnCBsd6RMkjVDRZzb`). ElevenLabs is retiring default voices on December 31, 2026. If George is unavailable on your account, set `ELEVENLABS_VOICE_ID` to an API-eligible voice from My Voices, such as your own saved Voice Design voice. [ElevenLabs default voice availability](https://elevenlabs.io/docs/help-center/product/voices/my-voices/how-do-i-access-eleven-labs-default-voices)
 

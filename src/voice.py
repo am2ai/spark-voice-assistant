@@ -3,6 +3,7 @@ import sys
 import uuid
 from datetime import datetime
 from functools import cache
+from pathlib import Path
 
 from dotenv import load_dotenv
 from elevenlabs import VoiceSettings
@@ -20,7 +21,14 @@ def _get_speech_client() -> ElevenLabs:
     return ElevenLabs(api_key=os.getenv("ELEVENLABS_API_KEY"))
 
 
-def speak(text: str):
+def replay(path: Path) -> None:
+    try:
+        play(path.read_bytes())
+    except Exception:
+        print(f"Could not play {path}. Check that the WAV exists and ffplay is installed.", file=sys.stderr)
+
+
+def speak(text: str) -> Path | None:
     try:
         client = _get_speech_client()
         audio_stream = client.text_to_speech.convert(
@@ -34,18 +42,22 @@ def speak(text: str):
             )
         )
         audio = b"".join(audio_stream)
+        if not audio:
+            print("ElevenLabs returned no audio for this reply.", file=sys.stderr)
+            return None
 
         # Unique filename for saving
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         file_id = uuid.uuid4().hex[:6]
-        filename = f"assets/voice_samples/output_{timestamp}_{file_id}.wav"
-
-        os.makedirs("assets/voice_samples", exist_ok=True)
-        with open(filename, "wb") as f:
-            f.write(audio)
-
-        play(audio)
+        path = Path("assets/voice_samples") / f"output_{timestamp}_{file_id}.wav"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(audio)
     except ApiError as error:
         print(f"ElevenLabs request failed (HTTP {error.status_code}). Check the API key, voice ID, and available credits.", file=sys.stderr)
+        return None
     except Exception:
-        print("Could not generate, save, or play audio. Check your connection and FFmpeg installation.", file=sys.stderr)
+        print("Could not generate or save audio. Check your connection and the output directory.", file=sys.stderr)
+        return None
+
+    replay(path)
+    return path

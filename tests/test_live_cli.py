@@ -1,0 +1,87 @@
+import io
+import os
+import runpy
+import sys
+import tempfile
+import unittest
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+
+SRC = Path(__file__).resolve().parents[1] / "src"
+
+
+class LiveChatTests(unittest.TestCase):
+    def setUp(self):
+        self.chat = Mock(return_value={"output": "Hello back."})
+        self.convert = Mock(return_value=[b"sample ", b"audio"])
+        self.play = Mock()
+        client = SimpleNamespace(text_to_speech=SimpleNamespace(convert=self.convert))
+        self.speech_client = Mock(return_value=client)
+        self.modules = {
+            "dotenv": SimpleNamespace(load_dotenv=lambda: None),
+            "openai": SimpleNamespace(OpenAIError=RuntimeError),
+            "graph": SimpleNamespace(
+                build_conversation_graph=lambda: SimpleNamespace(invoke=self.chat)
+            ),
+            "elevenlabs": SimpleNamespace(VoiceSettings=dict),
+            "elevenlabs.client": SimpleNamespace(ElevenLabs=self.speech_client),
+            "elevenlabs.core": SimpleNamespace(ApiError=type("ApiError", (Exception,), {})),
+            "elevenlabs.play": SimpleNamespace(play=self.play),
+        }
+
+    def run_chat(self, args, inputs):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with ExitStack() as stack:
+            directory = stack.enter_context(tempfile.TemporaryDirectory())
+            stack.callback(os.chdir, Path.cwd())
+            os.chdir(directory)
+            env = {"OPENAI_API_KEY": "offline", "ELEVENLABS_API_KEY": "offline"}
+            stack.enter_context(patch.dict(os.environ, env, clear=True))
+            stack.enter_context(patch.dict(sys.modules, self.modules))
+            sys.modules.pop("voice", None)
+            stack.enter_context(patch.object(sys, "path", [str(SRC), *sys.path]))
+            stack.enter_context(patch.object(sys, "argv", ["main.py", *args]))
+            stack.enter_context(patch("builtins.input", side_effect=[*inputs, "exit"]))
+            stack.enter_context(redirect_stdout(stdout))
+            stack.enter_context(redirect_stderr(stderr))
+            runpy.run_path(str(SRC / "main.py"), run_name="__main__")
+            recordings = [p.read_bytes() for p in Path("assets/voice_samples").glob("*.wav")]
+        return stdout.getvalue(), stderr.getvalue(), recordings
+
+    def test_text_chat_with_speech_disabled(self):
+        output, errors, recordings = self.run_chat([], ["/replay", "Hello"])
+        self.assertIn("Hello back.", output)
+        self.assertEqual(errors, "")
+        self.chat.assert_called_once_with({"input": "Hello"})
+        self.speech_client.assert_not_called()
+        self.assertEqual(recordings, [])
+
+    def test_spoken_reply_and_local_replay(self):
+        output, errors, recordings = self.run_chat(["--speak"], ["Hello", "/replay"])
+        self.assertIn("Hello back.", output)
+        self.assertEqual(errors, "")
+        self.chat.assert_called_once_with({"input": "Hello"})
+        self.convert.assert_called_once()
+        request = self.convert.call_args.kwargs
+        self.assertEqual(request["text"], "Hello back.")
+        self.assertEqual(request["voice_id"], "JBFqnCBsd6RMkjVDRZzb")
+        self.assertEqual(request["output_format"], "wav_24000")
+        self.assertEqual(recordings, [b"sample audio"])
+        played = [call.args[0] for call in self.play.call_args_list]
+        self.assertEqual(played, [recordings[0], recordings[0]])
+
+    def test_replay_keeps_latest_saved_reply_after_synthesis_fails(self):
+        self.convert.side_effect = [[b"first"], [b"second"], OSError("offline"), []]
+        _, errors, recordings = self.run_chat(
+            ["--speak"], ["First", "Second", "Third", "Fourth", "/replay"]
+        )
+        self.assertIn("Could not generate or save audio", errors)
+        self.assertIn("ElevenLabs returned no audio", errors)
+        self.assertCountEqual(recordings, [b"first", b"second"])
+        self.assertEqual(self.chat.call_count, 4)
+        self.assertEqual(self.convert.call_count, 4)
+        played = [call.args[0] for call in self.play.call_args_list]
+        self.assertEqual(played, [b"first", b"second", b"second"])
