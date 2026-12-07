@@ -42,6 +42,9 @@ def speak(text: str) -> Path | None:
             )
         )
         audio = b"".join(audio_stream)
+        if not audio:
+            print("ElevenLabs returned no audio for this reply.", file=sys.stderr)
+            return None
 
         # Unique filename for saving
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")

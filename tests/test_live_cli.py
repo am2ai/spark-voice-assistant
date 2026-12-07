@@ -74,13 +74,14 @@ class LiveChatTests(unittest.TestCase):
         self.assertEqual(played, [recordings[0], recordings[0]])
 
     def test_replay_keeps_latest_saved_reply_after_synthesis_fails(self):
-        self.convert.side_effect = [[b"first"], [b"second"], OSError("offline")]
+        self.convert.side_effect = [[b"first"], [b"second"], OSError("offline"), []]
         _, errors, recordings = self.run_chat(
-            ["--speak"], ["First", "Second", "Third", "/replay"]
+            ["--speak"], ["First", "Second", "Third", "Fourth", "/replay"]
         )
         self.assertIn("Could not generate or save audio", errors)
+        self.assertIn("ElevenLabs returned no audio", errors)
         self.assertCountEqual(recordings, [b"first", b"second"])
-        self.assertEqual(self.chat.call_count, 3)
-        self.assertEqual(self.convert.call_count, 3)
+        self.assertEqual(self.chat.call_count, 4)
+        self.assertEqual(self.convert.call_count, 4)
         played = [call.args[0] for call in self.play.call_args_list]
         self.assertEqual(played, [b"first", b"second", b"second"])
