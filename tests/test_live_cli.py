@@ -19,6 +19,7 @@ class LiveChatTests(unittest.TestCase):
         self.chat = Mock(return_value={"output": "Hello back."})
         self.convert = Mock(return_value=[b"sample ", b"audio"])
         self.play = Mock()
+        self.clock = Mock(wraps=datetime)
         client = SimpleNamespace(text_to_speech=SimpleNamespace(convert=self.convert))
         self.speech_client = Mock(return_value=client)
         self.modules = {
@@ -47,8 +48,8 @@ class LiveChatTests(unittest.TestCase):
             sys.modules.pop("voice", None)
             stack.enter_context(patch.object(sys, "path", [str(SRC), *sys.path]))
             if now is not None:
-                clock = stack.enter_context(patch("voice.datetime", wraps=datetime))
-                clock.now.return_value = now
+                self.clock.now.return_value = now
+                stack.enter_context(patch("voice.datetime", self.clock))
             stack.enter_context(patch.object(sys, "argv", ["main.py", *args]))
             stack.enter_context(patch("builtins.input", side_effect=[*inputs, "exit"]))
             stack.enter_context(redirect_stdout(stdout))
@@ -78,6 +79,26 @@ class LiveChatTests(unittest.TestCase):
         self.assertEqual(request["text"], "Hello back.")
         self.assertEqual(request["voice_id"], "JBFqnCBsd6RMkjVDRZzb")
         self.assertEqual(request["output_format"], "wav_24000")
+        self.assertEqual(recordings, [b"sample audio"])
+        played = [call.args[0] for call in self.play.call_args_list]
+        self.assertEqual(played, [recordings[0], recordings[0]])
+
+    def test_chat_crossing_midnight_shows_one_hint_and_replays_saved_audio(self):
+        before_midnight = datetime(2026, 12, 31, 23, 59, 59, tzinfo=timezone.utc)
+        midnight = datetime(2027, 1, 1, tzinfo=timezone.utc)
+
+        def advance_to_midnight(_audio):
+            self.clock.now.return_value = midnight
+
+        self.play.side_effect = advance_to_midnight
+        output, errors, recordings = self.run_chat(
+            ["--speak"], ["First", "Second", "Third", "/replay"], voice_id=None, now=before_midnight
+        )
+
+        self.assertEqual(errors.count("Set ELEVENLABS_VOICE_ID"), 1)
+        self.assertEqual(output.count("Hello back."), 3)
+        self.assertEqual(self.chat.call_count, 3)
+        self.convert.assert_called_once()
         self.assertEqual(recordings, [b"sample audio"])
         played = [call.args[0] for call in self.play.call_args_list]
         self.assertEqual(played, [recordings[0], recordings[0]])

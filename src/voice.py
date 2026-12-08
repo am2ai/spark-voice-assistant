@@ -20,6 +20,7 @@ VOICE_ID_HINT = "Set ELEVENLABS_VOICE_ID to a voice available to your account. C
 def get_voice_id() -> str | None:
     voice_id = os.getenv("ELEVENLABS_VOICE_ID", "").strip() or DEFAULT_VOICE_ID
     if voice_id == DEFAULT_VOICE_ID and datetime.now(timezone.utc).date() > GEORGE_RETIREMENT_DATE:
+        print(VOICE_ID_HINT, file=sys.stderr)
         return None
     return voice_id
 
@@ -36,13 +37,13 @@ def replay(path: Path) -> None:
         print(f"Could not play {path}. Check that the WAV exists and ffplay is installed.", file=sys.stderr)
 
 
-def speak(text: str) -> Path | None:
+def speak(text: str, *, voice_id: str | None = None) -> Path | None:
     try:
         load_dotenv()
-        voice_id = get_voice_id()
         if voice_id is None:
-            print(VOICE_ID_HINT, file=sys.stderr)
-            return None
+            voice_id = get_voice_id()
+            if voice_id is None:
+                return None
         client = _get_speech_client()
         audio_stream = client.text_to_speech.convert(
             text=text,
