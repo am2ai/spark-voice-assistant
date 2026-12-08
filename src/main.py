@@ -38,8 +38,10 @@ def main():
         else:
             print("Set ELEVENLABS_API_KEY to enable speech. Continuing with text replies.", file=sys.stderr)
 
+    voice_id = speech.get_voice_id() if speech is not None else None
+
     print("\nWelcome to S.P.A.R.K. — Your Speech-Powered Agent for Reasoning & Knowledge")
-    if speech is not None:
+    if voice_id is not None:
         print("Type '/replay' to hear the last saved reply.")
     print("Type 'exit' to quit.\n")
 
@@ -66,8 +68,11 @@ def main():
             parser.exit(1, "OpenAI could not complete the request. Check your connection, API key, and model access.\n")
         output = response.get("output", "")
         print(f"S.P.A.R.K.: {output}", flush=True)
-        if speech is not None:
-            recording = speech.speak(output)
+        if voice_id is not None:
+            voice_id = speech.get_voice_id()
+            if voice_id is None:
+                continue
+            recording = speech.speak(output, voice_id=voice_id)
             if recording is not None:
                 last_recording = recording
 

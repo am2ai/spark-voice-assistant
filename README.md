@@ -76,7 +76,9 @@ In this mode S.P.A.R.K. sends reply text to ElevenLabs, using your account's spe
 
 Type `/replay` to hear the last WAV saved in this chat session. Replay reads the file locally and uses no additional OpenAI or ElevenLabs credits.
 
-S.P.A.R.K. sends a voice ID directly, so a restricted ElevenLabs key only needs **Text to Speech** access. The default is George (`JBFqnCBsd6RMkjVDRZzb`). ElevenLabs is retiring default voices on December 31, 2026. If George is unavailable on your account, set `ELEVENLABS_VOICE_ID` to an API-eligible voice from My Voices, such as your own saved Voice Design voice. [ElevenLabs default voice availability](https://elevenlabs.io/docs/help-center/product/voices/my-voices/how-do-i-access-eleven-labs-default-voices)
+A restricted ElevenLabs key needs **Text to Speech** access. You can leave **Voices Read** off. On the Free plan, use a voice saved to your account with Voice Design. In **My Voices**, open that voice’s menu, choose **Copy voice ID**, and set `ELEVENLABS_VOICE_ID` alongside your API keys. ElevenLabs restricts Voice Library voices on the free API. [Voice types and API access](https://elevenlabs.io/docs/overview/capabilities/voices)
+
+Through December 31, 2026, S.P.A.R.K. defaults to George (`JBFqnCBsd6RMkjVDRZzb`) for accounts that have access to that voice. A December 8 test on an existing free account generated one 24 kHz WAV with George and played it twice from that single request. Starting January 1, 2027 (UTC), set a different, eligible voice ID to enable speech. If the ID is missing or still points to George, the app continues in text mode. [ElevenLabs default voice retirement](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices)
 
 ---
 
