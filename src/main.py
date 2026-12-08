@@ -38,6 +38,10 @@ def main():
         else:
             print("Set ELEVENLABS_API_KEY to enable speech. Continuing with text replies.", file=sys.stderr)
 
+    if speech is not None and speech.get_voice_id() is None:
+        print(speech.VOICE_ID_HINT, file=sys.stderr)
+        speech = None
+
     print("\nWelcome to S.P.A.R.K. — Your Speech-Powered Agent for Reasoning & Knowledge")
     if speech is not None:
         print("Type '/replay' to hear the last saved reply.")
