@@ -1,7 +1,54 @@
 import argparse
 import html
 import os
+import shutil
+import subprocess
 import sys
+
+
+def local_speech_command():
+    if sys.platform == "win32":
+        powershell = os.path.join(
+            os.environ.get("SystemRoot", r"C:\Windows"),
+            r"System32\WindowsPowerShell\v1.0\powershell.exe",
+        )
+        script = (
+            "$ErrorActionPreference = 'Stop'; "
+            "Add-Type -AssemblyName System.Speech; "
+            "$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+            "try { $voice.Speak([Console]::In.ReadToEnd()) } finally { $voice.Dispose() }"
+        )
+        return [powershell, "-NoProfile", "-NonInteractive", "-Command", script]
+    if sys.platform == "darwin":
+        return ["/usr/bin/say"]
+    if sys.platform.startswith("linux"):
+        espeak = shutil.which("espeak-ng") or shutil.which("espeak")
+        if espeak:
+            return [espeak, "--stdin"]
+        dispatcher = shutil.which("spd-say")
+        if dispatcher:
+            return [dispatcher, "--wait", "--pipe-mode"]
+    return None
+
+
+def speak_demo_reply(reply):
+    command = local_speech_command()
+    if command is None:
+        print("Local speech unavailable. No supported speech engine found.", file=sys.stderr)
+        return
+
+    try:
+        subprocess.run(
+            command,
+            input=reply + "\n",
+            encoding="utf-8",
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=True,
+            timeout=20,
+        )
+    except (OSError, subprocess.SubprocessError):
+        print("Local speech failed. Check your system voice and audio output.", file=sys.stderr)
 
 
 def main():
@@ -9,12 +56,20 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--demo", action="store_true", help="Show an offline sample exchange and exit.")
     modes.add_argument("--speak", action="store_true", help="Read live chat replies aloud using ElevenLabs.")
+    parser.add_argument(
+        "--local-speech", action="store_true", help="Read the --demo reply using a system voice."
+    )
     args = parser.parse_args()
+    if args.local_speech and not args.demo:
+        parser.error("--local-speech requires --demo")
 
     if args.demo:
         print("S.P.A.R.K. offline demo (sample exchange)")
         print("You: What is the Moon made of?")
-        print("S.P.A.R.K.: The Moon is mostly rock, with a small metallic core.")
+        reply = "The Moon is mostly rock, with a small metallic core."
+        print(f"S.P.A.R.K.: {reply}", flush=True)
+        if args.local_speech:
+            speak_demo_reply(reply)
         return
 
     try:

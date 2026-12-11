@@ -10,7 +10,19 @@ From the cloned repository, run this command with Python 3.10 or later (tested w
 python src/main.py --demo
 ```
 
-The demo prints a sample prompt and a predefined reply, then exits. It runs entirely offline using the Python standard library. You can skip package installation, API keys, and FFmpeg.
+The demo prints a sample question and answer, then exits. To hear the answer aloud with your computer's default voice, run this instead.
+
+```bash
+python src/main.py --demo --local-speech
+```
+
+Both commands run offline with the Python standard library. You can skip API keys, Python package installation, and FFmpeg.
+
+- **Windows** uses an installed Windows voice through Windows PowerShell and System.Speech.
+- **macOS** uses the built-in `say` command.
+- **Linux** uses the first available command on your `PATH` from `espeak-ng`, `espeak`, and `spd-say`. Some distributions ship without a speech engine.
+
+If playback fails or a supported engine is missing, the demo still prints the answer and shows a short warning. Local speech is available only with `--demo`.
 
 ## S.P.A.R.K. — Speech-Powered Agent for Reasoning & Knowledge
 
@@ -27,8 +39,8 @@ Built during the [Microsoft AI Agents Hackathon 2025](https://microsoft.github.i
 ## 🔧 Features
 
 - ✉️ Text-based AI assistant (GPT-4o by default)
-- 🎧 Optional spoken replies using ElevenLabs
-- 📂 Generated speech saved as `.wav` files in `assets/voice_samples/`
+- 🎧 Optional system voice for the offline demo and ElevenLabs speech for live chat
+- 📂 ElevenLabs replies saved as `.wav` files in `assets/voice_samples/`
 - ⚖️ Modular agent logic via LangGraph
 - ❄️ Graceful fallback to text-only output
 
@@ -64,7 +76,7 @@ python src/main.py
 
 Type a message to see the reply, or type `exit` to quit.
 
-### Optional speech
+### Optional ElevenLabs speech
 
 To also hear each reply, set your own `ELEVENLABS_API_KEY` and install FFmpeg with `ffplay` on your `PATH`. [FFmpeg downloads](https://ffmpeg.org/download.html)
 
@@ -101,7 +113,7 @@ spark-voice-assistant/
 
 ## License
 
-The [MIT license](LICENSE) covers the project’s source code. ElevenLabs’ terms apply to generated audio, including attribution and commercial use under the plan you used to generate it. See the [ElevenLabs publishing guidance](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform).
+The [MIT license](LICENSE) covers the project’s source code. ElevenLabs’ terms apply to audio generated with ElevenLabs, including attribution and commercial use under the plan you used to generate it. See the [ElevenLabs publishing guidance](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform).
 
 ---
 
