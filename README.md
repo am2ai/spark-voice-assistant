@@ -84,9 +84,11 @@ To also hear each reply, set your own `ELEVENLABS_API_KEY` and install FFmpeg wi
 python src/main.py --speak
 ```
 
-In this mode S.P.A.R.K. sends reply text to ElevenLabs, using your account's speech credits. It saves the resulting WAV to `assets/voice_samples/` before playback.
+In this mode S.P.A.R.K. sends reply text to ElevenLabs, using your account's speech credits. It saves each reply as a WAV file in `assets/voice_samples/` under the directory where you started the app.
 
 Type `/replay` to hear the last WAV saved in this chat session. Replay reads the file locally and uses no additional OpenAI or ElevenLabs credits.
+
+**Privacy.** Recordings stay on disk after you quit. Delete them when you no longer need them. Git ignores `.env` files and the recordings folder, but cloud storage services may still sync them. The offline demo saves no recordings, even with `--local-speech`.
 
 A restricted ElevenLabs key needs **Text to Speech** access. You can leave **Voices Read** off. On the Free plan, use a voice saved to your account with Voice Design. In **My Voices**, open that voice’s menu, choose **Copy voice ID**, and set `ELEVENLABS_VOICE_ID` alongside your API keys. ElevenLabs restricts Voice Library voices on the free API. [Voice types and API access](https://elevenlabs.io/docs/overview/capabilities/voices)
 
