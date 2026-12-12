@@ -1,0 +1,7 @@
+openai
+elevenlabs>=2.81.0,<3
+langgraph
+python-dotenv
+
+# Only live ElevenLabs playback needs ffplay from FFmpeg.
+# Install manually: https://ffmpeg.org/download.html
