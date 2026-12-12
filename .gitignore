@@ -129,6 +129,7 @@ celerybeat.pid
 
 # Environments
 .env
+.env.*
 .venv
 env/
 venv/
@@ -137,7 +138,7 @@ env.bak/
 venv.bak/
 
 # Audio recordings (do not commit)
-assets/voice_samples/
+**/assets/voice_samples/
 
 # Spyder project settings
 .spyderproject
