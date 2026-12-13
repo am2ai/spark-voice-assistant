@@ -14,10 +14,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Check out the exact commit under test
-        run: |
-          git init --quiet
-          git fetch --quiet --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
-          git checkout --quiet --detach "$GITHUB_SHA"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          token: ${{ github.token }}
+          persist-credentials: false
 
       - name: Run offline CLI tests
         run: |
